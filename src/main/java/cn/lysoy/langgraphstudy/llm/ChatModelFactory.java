@@ -1,37 +1,37 @@
 package cn.lysoy.langgraphstudy.llm;
 
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.openai.AzureOpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.ollama.OllamaChatModel;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 @Component
 public class ChatModelFactory {
 
     private final ModelConfigProperties properties;
-    private final Map<String, ChatLanguageModel> cache = new ConcurrentHashMap<>();
+    private final Map<String, ChatModel> cache = new ConcurrentHashMap<>();
 
     public ChatModelFactory(ModelConfigProperties properties) {
         this.properties = properties;
     }
 
-    /**
-     * 根据模型名称获取实例（自动创建并缓存）
-     */
-    public ChatLanguageModel getModel(String name) {
+    public ChatModel getModel(String name) {
         return cache.computeIfAbsent(name, this::createModel);
     }
 
-    /**
-     * 刷新某个模型的配置（配置中心变更时调用）
-     */
     public void refreshModel(String name) {
         cache.remove(name);
     }
 
-    /**
-     * 刷新全部模型
-     */
     public void refreshAll() {
         cache.clear();
     }
 
-    private ChatLanguageModel createModel(String name) {
+    private ChatModel createModel(String name) {
         ModelConfigProperties.ModelConfig config = properties.getInstances().get(name);
         if (config == null) {
             throw new IllegalArgumentException("Unknown model: " + name);
@@ -45,7 +45,7 @@ public class ChatModelFactory {
         };
     }
 
-    private ChatLanguageModel buildOpenAi(ModelConfigProperties.ModelConfig cfg) {
+    private ChatModel buildOpenAi(ModelConfigProperties.ModelConfig cfg) {
         return OpenAiChatModel.builder()
                 .apiKey(cfg.getApiKey())
                 .baseUrl(cfg.getBaseUrl())
@@ -55,7 +55,7 @@ public class ChatModelFactory {
                 .build();
     }
 
-    private ChatLanguageModel buildAzureOpenAi(ModelConfigProperties.ModelConfig cfg) {
+    private ChatModel buildAzureOpenAi(ModelConfigProperties.ModelConfig cfg) {
         return AzureOpenAiChatModel.builder()
                 .apiKey(cfg.getApiKey())
                 .endpoint(cfg.getBaseUrl())
@@ -65,7 +65,7 @@ public class ChatModelFactory {
                 .build();
     }
 
-    private ChatLanguageModel buildOllama(ModelConfigProperties.ModelConfig cfg) {
+    private ChatModel buildOllama(ModelConfigProperties.ModelConfig cfg) {
         return OllamaChatModel.builder()
                 .baseUrl(cfg.getBaseUrl())
                 .modelName(cfg.getModelName())

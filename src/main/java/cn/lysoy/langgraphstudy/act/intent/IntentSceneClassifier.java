@@ -1,9 +1,11 @@
 package cn.lysoy.langgraphstudy.act.intent;
 
-import org.springframework.stereotype.Service;
+import dev.langchain4j.service.UserMessage;
 
-@Service
-public class IntentSceneClassifier {
+/**
+ * LLM 结构化输出：意图 / 场景 / 搜索策略（由 {@link dev.langchain4j.service.AiServices} 创建实现）。
+ */
+public interface IntentSceneClassifier {
 
     @UserMessage("""
             你是一个智能分析助手。请分析以下用户输入，并返回一个严格的 JSON 对象（不要包含任何注释或额外文本）。
@@ -30,5 +32,5 @@ public class IntentSceneClassifier {
 
             现在请分析并返回 JSON。
             """)
-    String classify(String userInput);
+    String classify(String it);
 }

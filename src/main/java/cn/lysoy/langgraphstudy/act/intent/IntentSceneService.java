@@ -1,7 +1,16 @@
 package cn.lysoy.langgraphstudy.act.intent;
 
+import cn.lysoy.langgraphstudy.common.enums.Intent;
+import cn.lysoy.langgraphstudy.common.enums.Scene;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
 @Service
 public class IntentSceneService {
 
@@ -14,10 +23,8 @@ public class IntentSceneService {
     }
 
     public ClassificationResult classify(String userInput) {
-        // 1. 调用 LLM 获取原始字符串
         String llmResponse = classifier.classify(userInput);
 
-        // 2. 解析 LLM 返回的 JSON
         try {
             JsonNode root = objectMapper.readTree(llmResponse);
 
@@ -44,7 +51,6 @@ public class IntentSceneService {
                     .reasoning(reasoning)
                     .build();
         } catch (Exception e) {
-            // 降级处理：如果解析失败，返回一个默认的兜底结果
             log.error("Failed to parse LLM classification response, using fallback. Response: {}", llmResponse, e);
             return ClassificationResult.builder()
                     .intent(Intent.QUESTION_ANSWERING)

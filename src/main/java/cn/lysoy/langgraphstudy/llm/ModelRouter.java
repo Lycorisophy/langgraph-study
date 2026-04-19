@@ -1,25 +1,27 @@
 package cn.lysoy.langgraphstudy.llm;
 
+import cn.lysoy.langgraphstudy.common.enums.Intent;
+import cn.lysoy.langgraphstudy.common.enums.Scene;
+import dev.langchain4j.model.chat.ChatModel;
+import org.springframework.stereotype.Component;
+
 @Component
 public class ModelRouter {
 
     private final ChatModelFactory modelFactory;
 
-    /**
-     * 根据任务复杂度选择合适模型
-     */
-    public ChatLanguageModel routeByScene(Scene scene, Intent intent) {
-        // 复杂任务用强模型，简单任务用快速模型
+    public ModelRouter(ChatModelFactory modelFactory) {
+        this.modelFactory = modelFactory;
+    }
+
+    public ChatModel routeByScene(Scene scene, Intent intent) {
         if (scene == Scene.COMPLEX || intent == Intent.RESEARCH) {
             return modelFactory.getModel("default");
         }
         return modelFactory.getModel("fast");
     }
 
-    /**
-     * 按指定模型名获取
-     */
-    public ChatLanguageModel getByName(String modelName) {
+    public ChatModel getByName(String modelName) {
         return modelFactory.getModel(modelName);
     }
 }

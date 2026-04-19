@@ -1,20 +1,55 @@
 package cn.lysoy.langgraphstudy.act.plan;
 
+import cn.lysoy.langgraphstudy.knowledge.RAGSearchService;
+import cn.lysoy.langgraphstudy.knowledge.WebSearchService;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.langchain4j.model.chat.ChatModel;
+import org.bsc.langgraph4j.CompileConfig;
+import org.bsc.langgraph4j.GraphStateException;
+import org.bsc.langgraph4j.CompiledGraph;
+import org.bsc.langgraph4j.StateGraph;
+import org.bsc.langgraph4j.action.EdgeAction;
+import org.bsc.langgraph4j.action.NodeAction;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import java.util.stream.Collectors;
+
+import static org.bsc.langgraph4j.StateGraph.END;
+import static org.bsc.langgraph4j.StateGraph.START;
+import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
+import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
+
 @Component
 public class PlanExecuteAgentBuilder {
 
-    private final ChatLanguageModel chatModel;
+    private final ChatModel chatModel;
     private final RAGSearchService ragSearchService;
     private final WebSearchService webSearchService;
+
+    @Autowired
+    public PlanExecuteAgentBuilder(ChatModel chatModel,
+                                   RAGSearchService ragSearchService,
+                                   WebSearchService webSearchService) {
+        this.chatModel = chatModel;
+        this.ragSearchService = ragSearchService;
+        this.webSearchService = webSearchService;
+    }
 
     public CompiledGraph<PlanExecuteState> buildPlanExecuteAgent()
             throws GraphStateException {
 
-        // 规划节点：调用 LLM 将任务分解为子任务列表
         NodeAction<PlanExecuteState> planNode = state -> {
             String userInput = state.userInput();
-            String context = state.ragContext() != null ?
-                    state.ragContext() : state.searchResult();
+            String context = state.ragContext() != null && !state.ragContext().isEmpty()
+                    ? state.ragContext()
+                    : (state.searchResult() != null ? state.searchResult() : "");
 
             String prompt = String.format("""
                     基于以下信息和用户请求，制定一个分步执行计划。
@@ -26,7 +61,7 @@ public class PlanExecuteAgentBuilder {
                     返回格式: ["步骤1", "步骤2", ...]
                     """, userInput, context);
 
-            String response = chatModel.generate(prompt);
+            String response = chatText(prompt);
             List<String> subtasks = parseSubtasks(response);
 
             return Map.of(
@@ -36,7 +71,6 @@ public class PlanExecuteAgentBuilder {
             );
         };
 
-        // 执行节点：执行单个子任务
         NodeAction<PlanExecuteState> execNode = state -> {
             List<String> subtasks = state.subtasks();
             int idx = state.idx();
@@ -47,7 +81,6 @@ public class PlanExecuteAgentBuilder {
 
             String task = subtasks.get(idx);
 
-            // 根据任务内容选择合适的工具执行
             String result = executeSubtask(task);
 
             List<String> outputs = new ArrayList<>(state.outputs());
@@ -60,7 +93,6 @@ public class PlanExecuteAgentBuilder {
             );
         };
 
-        // 汇总节点：聚合所有子任务结果，生成最终回答
         NodeAction<PlanExecuteState> finalizeNode = state -> {
             String plan = state.plan();
             List<String> outputs = state.outputs();
@@ -76,18 +108,15 @@ public class PlanExecuteAgentBuilder {
                     请给出完整、清晰的回答。
                     """, plan, String.join("\n\n", outputs));
 
-            String finalAnswer = chatModel.generate(summaryPrompt);
+            String finalAnswer = chatText(summaryPrompt);
 
             return Map.of(PlanExecuteState.K_RESULT, finalAnswer);
         };
 
-        // 条件边：判断是否还有子任务待执行
-        EdgeAction afterExec = state ->
+        EdgeAction<PlanExecuteState> afterExec = state ->
                 state.idx() < state.subtasks().size() ? "again" : "done";
 
-        // 构建图
-        StateGraph<PlanExecuteState> graph = new StateGraph<>(
-                PlanExecuteState.SCHEMA, PlanExecuteState::new)
+        StateGraph<PlanExecuteState> graph = new StateGraph<>(PlanExecuteState.SCHEMA, PlanExecuteState::new)
                 .addNode("plan", node_async(planNode))
                 .addNode("exec_step", node_async(execNode))
                 .addNode("finalize", node_async(finalizeNode))
@@ -102,8 +131,11 @@ public class PlanExecuteAgentBuilder {
                 .build());
     }
 
+    private String chatText(String prompt) {
+        return chatModel.chat(prompt).aiMessage().text();
+    }
+
     private String executeSubtask(String task) {
-        // 根据任务内容智能选择执行方式
         if (task.contains("搜索") || task.contains("查找")) {
             try {
                 return webSearchService.search(task);
@@ -111,19 +143,16 @@ public class PlanExecuteAgentBuilder {
                 return ragSearchService.search(task);
             }
         }
-        // 默认使用 LLM 处理
-        return chatModel.generate("请执行以下任务: " + task);
+        return chatText("请执行以下任务: " + task);
     }
 
     private List<String> parseSubtasks(String response) {
-        // 解析 LLM 返回的 JSON 数组
         try {
             ObjectMapper mapper = new ObjectMapper();
-            return mapper.readValue(response, new TypeReference<List<String>>() {});
+            return mapper.readValue(response, new TypeReference<>() {});
         } catch (Exception e) {
-            // 降级：按行分割
             return Arrays.stream(response.split("\n"))
-                    .filter(s -> s.matches(".*\\d+\\..*"))
+                    .filter(line -> line.matches(".*\\d+\\..*"))
                     .collect(Collectors.toList());
         }
     }

@@ -1,6 +1,13 @@
 package cn.lysoy.langgraphstudy.act;
 
+import cn.lysoy.langgraphstudy.knowledge.IntelligentAgentService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
 @Component
+@Profile("demo")
 public class AgentRunner implements CommandLineRunner {
 
     @Autowired
@@ -8,11 +15,9 @@ public class AgentRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        // 示例1：简单问答 → RAG → ReAct
         String answer1 = agentService.process("Java 中的 Stream API 如何使用？");
         System.out.println("回答1: " + answer1);
 
-        // 示例2：深度研究 → Web → Plan-and-Execute
         String answer2 = agentService.process("分析 2026 年 AI Agent 技术发展趋势");
         System.out.println("回答2: " + answer2);
     }

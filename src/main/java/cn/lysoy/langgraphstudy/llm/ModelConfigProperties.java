@@ -4,11 +4,11 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Component
 @ConfigurationProperties(prefix = "ai.models")
-@RefreshScope  // 支持配置刷新
 @Data
 public class ModelConfigProperties {
 
@@ -16,7 +16,7 @@ public class ModelConfigProperties {
 
     @Data
     public static class ModelConfig {
-        private String provider;      // openai / azure / ollama / local
+        private String provider;
         private String apiKey;
         private String baseUrl;
         private String modelName;

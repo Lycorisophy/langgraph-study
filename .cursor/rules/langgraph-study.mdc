@@ -1,0 +1,12 @@
+---
+description: langgraph-study 项目约定（Java AI Agent 学习仓库）
+alwaysApply: true
+---
+
+# langgraph-study
+
+- **技术栈**：Java 17、Spring Boot 3.x、[pom.xml](pom.xml) 中的 LangChain4j / LangGraph4j / Milvus；关系型库表结构以 [docs/mysql/schema.sql](docs/mysql/schema.sql) 为准（MySQL）。
+- **编排**：对外编排入口优先使用单一 `IntelligentAgentService`（避免同名 `@Service` Bean）；LangGraph 状态键与 [AgentState](src/main/java/cn/lysoy/langgraphstudy/common/model/AgentState.java) 中常量一致。
+- **工具**：供 `AgentExecutor` / `toolsFromObject` 使用的工具类应为 Spring 管理的 `@Component`，通过构造器注入依赖。
+- **配置**：模型实例走 `ai.models.instances`；长对话持久化、双表与压缩按 docs 分阶段实现，未落地前不要在代码中假称已完成。
+- **语言**：项目文档与用户可见说明优先使用**简体中文**。
