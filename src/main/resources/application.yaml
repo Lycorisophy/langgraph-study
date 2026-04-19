@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: langgraph-study
+ai:
+  models:
+    instances:
+      default:
+        provider: openai
+        api-key: ${OPENAI_API_KEY}
+        model-name: gpt-4
+        temperature: 0.0
+      fast:
+        provider: openai
+        api-key: ${OPENAI_API_KEY}
+        model-name: gpt-3.5-turbo
+        temperature: 0.7
+      azure:
+        provider: azure
+        api-key: ${AZURE_API_KEY}
+        base-url: https://xxx.openai.azure.com
+        model-name: gpt-4
+        extra:
+          deployment-name: my-deployment
+      local:
+        provider: ollama
+        base-url: http://localhost:11434
+        model-name: llama3
+
+langchain4j:
+  milvus:
+    host: localhost # 你的 Milvus 服务地址
+    port: 19530      # 你的 Milvus 服务端口
+    # username: ""   # 如果需要认证，取消注释并填写
+    # password: ""
+    # database-name: "default" # 默认数据库名
+    timeout: 60s      # 连接超时时间
